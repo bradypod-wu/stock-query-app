@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 适配手机移动端视口 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>轻量股票查询</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; padding: 15px; margin: 0; background-color: #f7f7f7; }
+        .container { max-width: 500px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #333; margin-top: 0; }
+        
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+        button { padding: 12px 20px; border: none; background: #007bff; color: white; border-radius: 8px; font-size: 16px; cursor: pointer; }
+        button:active { background: #0056b3; }
+
+        #resultArea { margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border-bottom: 1px solid #eee; padding: 12px 0; text-align: left; }
+        th { color: #666; font-weight: normal; width: 40%; }
+        td { font-weight: bold; color: #333; text-align: right; }
+        
+        .error { color: #d9534f; text-align: center; padding: 10px; display: none; }
+        .loading { text-align: center; display: none; padding: 10px; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>股票流向监控</h2>
+    <div class="input-group">
+        <input type="text" id="stockCode" placeholder="输入股票代码 (如: 600519)" inputmode="numeric">
+        <button onclick="getStockData()">查询</button>
+    </div>
+
+    <div id="loading" class="loading">正在查询中...</div>
+    <div id="error" class="error"></div>
+
+    <div id="resultArea" style="display:none;">
+        <table>
+            <tr><th>股票名称</th><td id="name">-</td></tr>
+            <tr><th>涨跌幅</th><td id="change">-</td></tr>
+            <tr><th>今日净流入</th><td id="inflow_today">-</td></tr>
+            <tr><th>3日净流入</th><td id="inflow_3d">-</td></tr>
+            <tr><th>5日净流入</th><td id="inflow_5d">-</td></tr>
+            <tr><th>10日净流入</th><td id="inflow_10d">-</td></tr>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function getStockData() {
+        const code = document.getElementById('stockCode').value.trim();
+        const resultArea = document.getElementById('resultArea');
+        const errorArea = document.getElementById('error');
+        const loading = document.getElementById('loading');
+        
+        if (!code) {
+            alert("请输入股票代码");
+            return;
+        }
+
+        // 重置状态
+        resultArea.style.display = 'none';
+        errorArea.style.display = 'none';
+        loading.style.display = 'block';
+
+        try {
+            // 这里使用相对路径，Render会自动处理
+            const response = await fetch(`/api/stock?code=${code}`);
+            const data = await response.json();
+            
+            loading.style.display = 'none';
+
+            if (!response.ok) {
+                throw new Error(data.error || "获取数据失败");
+            }
+
+            // 更新 UI
+            document.getElementById('name').innerText = data.name;
+            document.getElementById('change').innerText = data.change;
+            document.getElementById('inflow_today').innerText = data.inflow_today;
+            document.getElementById('inflow_3d').innerText = data.inflow_3d;
+            document.getElementById('inflow_5d').innerText = data.inflow_5d;
+            document.getElementById('inflow_10d').innerText = data.inflow_10d;
+            
+            resultArea.style.display = 'block';
+        } catch (error) {
+            loading.style.display = 'none';
+            errorArea.innerText = error.message;
+            errorArea.style.display = 'block';
+        }
+    }
+</script>
+
+</body>
+</html>
